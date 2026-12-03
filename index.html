@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>VESC Pro-Konfigurator</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --card-2: #192233;
+      --border: #263248;
+      --text: #eef2f8;
+      --muted: #93a1b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --blue: #3b82f6;
+      --red: #f43f5e;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      padding: 14px; line-height: 1.45; -webkit-text-size-adjust: 100%;
+    }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 0.82rem; margin-top: 2px; }
+    .grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; margin-bottom: 14px;
+    }
+    .card h2 {
+      margin: 0 0 12px 0; font-size: 1rem; color: var(--accent);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    @media (max-width: 520px) {
+      .row { grid-template-columns: 1fr; }
+      .row-3 { grid-template-columns: 1fr 1fr; }
+    }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; font-weight: 500; }
+    select, input {
+      width: 100%; background: var(--card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px;
+      font-size: 0.92rem; outline: none;
+    }
+    select:focus, input:focus { border-color: var(--accent); }
+
+    .pill-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .mode-btn {
+      background: var(--card-2); border: 2px solid var(--border); color: var(--text);
+      border-radius: 10px; padding: 10px 6px; cursor: pointer; text-align: center;
+      transition: all 0.15s ease; font-weight: 600; font-size: 0.85rem;
+    }
+    .mode-btn span { display: block; font-size: 0.7rem; font-weight: 400; color: var(--muted); margin-top: 2px; }
+    .mode-btn.active[data-mode="healthy"] { border-color: var(--green); background: rgba(34, 197, 94, 0.14); }
+    .mode-btn.active[data-mode="eco"] { border-color: var(--blue); background: rgba(59, 130, 246, 0.14); }
+    .mode-btn.active[data-mode="sport"] { border-color: var(--red); background: rgba(244, 63, 94, 0.14); }
+
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 480px) { .stats-grid { grid-template-columns: 1fr; } }
+    .stat-box {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px;
+    }
+    .stat-label { font-size: 0.74rem; color: var(--muted); }
+    .stat-val { font-size: 1.18rem; font-weight: 700; margin-top: 2px; }
+    .stat-sub { font-size: 0.73rem; color: var(--muted); margin-top: 2px; }
+
+    /* Responsive Liste statt gequetschter Desktop-Tabelle */
+    .param-list { display: flex; flex-direction: column; gap: 6px; }
+    .param-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 9px; padding: 9px 11px;
+    }
+    .param-info { display: flex; flex-direction: column; min-width: 0; }
+    .param-path { font-size: 0.7rem; color: var(--muted); }
+    .param-name { font-size: 0.88rem; font-weight: 600; color: var(--text); }
+    .param-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700; font-size: 0.95rem; color: var(--accent);
+      white-space: nowrap; text-align: right;
+    }
+
+    .tip-box {
+      background: rgba(245, 158, 11, 0.1); border-left: 3px solid var(--amber);
+      padding: 10px 12px; border-radius: 6px; margin-bottom: 8px; font-size: 0.83rem;
+    }
+    .tip-box.danger { background: rgba(244, 63, 94, 0.12); border-left-color: var(--red); }
+    .tip-box.good { background: rgba(34, 197, 94, 0.1); border-left-color: var(--green); }
+
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; }
+    button.action {
+      background: var(--accent); color: #06101d; border: none; border-radius: 8px;
+      padding: 9px 13px; font-weight: 700; cursor: pointer; font-size: 0.84rem;
+    }
+    button.secondary {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 11px; font-weight: 600; cursor: pointer; font-size: 0.84rem;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>⚡ VESC Pro-Konfigurator</h1>
+      <div class="sub">Hardware-Berechnung, Custom-Motoren, 3 Fahrprofile & VESC-XML Export</div>
+    </div>
+    <div class="btn-row" style="width: auto;">
+      <select id="savedProfiles" style="width: 175px;">
+        <option value="">-- Gespeichert (0) --</option>
+      </select>
+      <button class="secondary" onclick="saveCurrentSetup()">💾 Speichern</button>
+      <button class="secondary" onclick="deleteCurrentSetup()">🗑️</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- LINKE SPALTE -->
+    <div>
+      <div class="card">
+        <h2>🔋 1. Akku & Zellen</h2>
+        <div class="row">
+          <div>
+            <label>Zelltyp auswählen</label>
+            <select id="cellSelect" onchange="toggleCustomCell(); calculate();">
+              <option value="eve40p">EVE 40P (21700 | 4000mAh | 35A)</option>
+              <option value="eve40pl">EVE 40PL Tabless (21700 | 4000mAh | 60A)</option>
+              <option value="eve50pl">EVE 50PL Tabless (21700 | 5000mAh | 50A)</option>
+              <option value="p42a" selected>Molicel P42A (21700 | 4200mAh | 45A)</option>
+              <option value="p45b">Molicel P45B (21700 | 4500mAh | 45A)</option>
+              <option value="p50b">Molicel P50B (21700 | 5000mAh | 35A)</option>
+              <option value="samsung50s">Samsung 50S (21700 | 5000mAh | 25A)</option>
+              <option value="samsung40t">Samsung 40T (21700 | 4000mAh | 35A)</option>
+              <option value="p28a">Molicel P28A (18650 | 2800mAh | 35A)</option>
+              <option value="vtc5a">Sony/Murata VTC5A (18650 | 2600mAh | 35A)</option>
+              <option value="vtc6">Sony/Murata VTC6 (18650 | 3000mAh | 15A)</option>
+              <option value="g30stock">Original Ninebot G30 Pack (10S6P)</option>
+              <option value="lifepo4_32700">32700 LiFePO4 (6000mAh | 3.2V | 30A)</option>
+              <option value="custom">Eigene Zelle eingeben...</option>
+            </select>
+          </div>
+          <div>
+            <label>Akkuzustand / Alter</label>
+            <select id="batteryHealth" onchange="calculate()">
+              <option value="1.0" selected>Neu / Top Zustand (100%)</option>
+              <option value="0.85">Gebraucht / 1–2 Jahre (85%)</option>
+              <option value="0.65">Alt / Hoher Innenwiderstand (65%)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="customCellFields" class="row-3 hidden">
+          <div>
+            <label>Kapazität (mAh)</label>
+            <input type="number" id="customMah" value="4000" onchange="calculate()" />
+          </div>
+          <div>
+            <label>Dauerstrom/Zelle (A)</label>
+            <input type="number" id="customAmp" value="30" onchange="calculate()" />
+          </div>
+          <div>
+            <label>Chemie</label>
+            <select id="customChem" onchange="calculate()">
+              <option value="liion">Li-Ion (3.6V / 4.2V)</option>
+              <option value="lifepo4">LiFePO4 (3.2V / 3.65V)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row-3">
+          <div>
+            <label>Serie (S)</label>
+            <input type="number" id="seriesCount" value="20" min="6" max="36" onchange="calculate()" />
+          </div>
+          <div>
+            <label>Parallel (P)</label>
+            <input type="number" id="parallelCount" value="3" min="1" max="20" onchange="calculate()" />
+          </div>
+          <div>
+            <label>BMS Dauerlimit (A)</label>
+            <input type="number" id="bmsLimit" value="100" min="15" max="400" onchange="calculate()" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🎛️ 2. VESC Controller</h2>
+        <div class="row">
+          <div>
+            <label>Controller-Modell</label>
+            <select id="escSelect" onchange="toggleCustomEsc(); calculate();">
+              <option value="flipsky420">Flipsky 4.2 Plus / 4.20 (max 12S / 50A)</option>
+              <option value="flipsky75100" selected>Flipsky 75100 Pro V2 / Alu-PCB (max 20S / 100A)</option>
+              <option value="flipsky75200">Flipsky 75200 Pro V2 (max 20S / 150A)</option>
+              <option value="ubox85">Spintend Ubox 85V 150A (max 20S)</option>
+              <option value="ubox100">Spintend Ubox 100V 100A/150A (max 24S)</option>
+              <option value="ubox126">Spintend Ubox 126V 160A (max 30S)</option>
+              <option value="makerbase75100">Makerbase MKSESC 75100 (max 20S / 80A)</option>
+              <option value="trampa75300">Trampa VESC 75/300 (max 20S / 250A)</option>
+              <option value="nucular24f">Nucular P24F (max 24S / 200A)</option>
+              <option value="custom_esc">Eigener Controller...</option>
+            </select>
+          </div>
+          <div>
+            <label>Antriebsart</label>
+            <select id="driveType" onchange="calculate()">
+              <option value="single" selected>Single-Motor (1x VESC)</option>
+              <option value="dual">Dual-Motor (2x VESC / CAN-Bus)</option>
+            </select>
+          </div>
+        </div>
+        <div id="customEscFields" class="row hidden">
+          <div>
+            <label>Max. Zellen (S)</label>
+            <input type="number" id="customEscS" value="20" onchange="calculate()" />
+          </div>
+          <div>
+            <label>Max. Dauer-Phasenstrom (A)</label>
+            <input type="number" id="customEscPhase" value="100" onchange="calculate()" />
+          </div>
+        </div>
+        <div>
+          <label>Kühlung des Controllers</label>
+          <select id="escCooling" onchange="calculate()">
+            <option value="1.0" selected>Direkt auf Alu-Deck mit Wärmeleitpaste</option>
+            <option value="0.78">Im geschlossenen Kunststoffgehäuse (wenig Kühlung)</option>
+            <option value="1.15">Externer Kühlkörper / Fahrtwind</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⚙️ 3. Motor, Millimeter & Windungen</h2>
+        <div class="row">
+          <div>
+            <label>Motor-Auswahl</label>
+            <select id="motorSelect" onchange="toggleCustomMotor(); calculate();">
+              <option value="g30_gen1">Ninebot G30 Gen 1 (30mm)</option>
+              <option value="g30_gen2">Ninebot G30 Gen 2 (30mm)</option>
+              <option value="lonnyo_60h" selected>Lonnyo 60H (60mm)</option>
+              <option value="lonnyo_65h">Lonnyo 65H (65mm)</option>
+              <option value="hoverboard_std">Hoverboard Motor (30mm Stern)</option>
+              <option value="hoverboard_delta">Hoverboard Motor (30mm Delta)</option>
+              <option value="dualtron_60h">Dualtron / Minimotors (60mm)</option>
+              <option value="custom_motor">Eigener / Custom Motor (mm & Windungen)...</option>
+            </select>
+          </div>
+          <div id="presetWindingBox">
+            <label>Windungen (Turns × Stränge)</label>
+            <select id="windingSelect" onchange="calculate()">
+              <option value="auto" selected>Standard / Automatisch nach Motor</option>
+              <option value="17x4">17x4 (High-Speed / hohe KV)</option>
+              <option value="22x3">22x3 (Allround / starkes Drehmoment)</option>
+              <option value="28x2">28x2 (Extremes Drehmoment)</option>
+              <option value="delta">Delta-Schaltung (~1.7x KV)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="customMotorFields" class="row-3 hidden">
+          <div>
+            <label>Magnetbreite (mm)</label>
+            <input type="number" id="customMotorMm" value="60" min="15" max="100" onchange="calculate()" />
+          </div>
+          <div>
+            <label>Windungen (Turns)</label>
+            <input type="number" id="customMotorTurns" value="18" min="3" max="45" onchange="calculate()" />
+          </div>
+          <div>
+            <label>Schaltung</label>
+            <select id="customMotorTerm" onchange="calculate()">
+              <option value="star" selected>Stern (Standard)</option>
+              <option value="delta">Delta (umgelötet)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Ferrofluid (Statorade) eingefüllt?</label>
+            <select id="ferrofluid" onchange="calculate()">
+              <option value="no" selected>Nein (Standard Luftspalt)</option>
+              <option value="yes">Ja (+20% thermische Reserve)</option>
+            </select>
+          </div>
+          <div>
+            <label>Reifendurchmesser (Zoll)</label>
+            <input type="number" id="wheelInch" value="10" step="0.5" min="5" max="20" onchange="calculate()" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RECHTE SPALTE -->
+    <div>
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+          <h2 style="margin:0;">🎯 Fahrprofil & VESC-Werte</h2>
+          <button class="action" onclick="downloadVescXml()">📥 VESC-XML herunterladen</button>
+        </div>
+
+        <div class="pill-bar">
+          <button class="mode-btn active" data-mode="healthy" onclick="setMode('healthy')">
+            🛡️ Gesund
+            <span>Kühl & langlebig</span>
+          </button>
+          <button class="mode-btn" data-mode="eco" onclick="setMode('eco')">
+            🌱 Eco
+            <span>Max. Reichweite</span>
+          </button>
+          <button class="mode-btn" data-mode="sport" onclick="setMode('sport')">
+            🔥 Sport
+            <span>Voller Punch</span>
+          </button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">Akkuspannung (Nominal / Voll)</div>
+            <div class="stat-val" id="statVolt">72.0V / 84.0V</div>
+            <div class="stat-sub" id="statEnergy">20S3P • 12.6 Ah • 907 Wh</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Geschätzter Topspeed (GPS)</div>
+            <div class="stat-val" id="statSpeed">~ 78 km/h</div>
+            <div class="stat-sub" id="statPower">Max. Leistung: ~ 5.200 W</div>
+          </div>
+        </div>
+
+        <div id="warningsContainer"></div>
+        <div class="param-list" id="vescParamList"></div>
+      </div>
+
+      <div class="card">
+        <h2>🧠 Wichtige Spezial-Einstellungen für dein Setup</h2>
+        <div id="specialTipsContainer"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const CELLS = {
+    eve40p: { name: "EVE 40P", mah: 4000, amp: 35, chargeA: 4, chem: "liion" },
+    eve40pl: { name: "EVE 40PL", mah: 4000, amp: 60, chargeA: 8, chem: "liion" },
+    eve50pl: { name: "EVE 50PL", mah: 5000, amp: 50, chargeA: 7, chem: "liion" },
+    p42a: { name: "Molicel P42A", mah: 4200, amp: 45, chargeA: 4.2, chem: "liion" },
+    p45b: { name: "Molicel P45B", mah: 4500, amp: 45, chargeA: 6, chem: "liion" },
+    p50b: { name: "Molicel P50B", mah: 5000, amp: 35, chargeA: 8, chem: "liion" },
+    samsung50s: { name: "Samsung 50S", mah: 5000, amp: 25, chargeA: 4, chem: "liion" },
+    samsung40t: { name: "Samsung 40T", mah: 4000, amp: 35, chargeA: 4, chem: "liion" },
+    p28a: { name: "Molicel P28A", mah: 2800, amp: 35, chargeA: 4, chem: "liion" },
+    vtc5a: { name: "Sony VTC5A", mah: 2600, amp: 35, chargeA: 4, chem: "liion" },
+    vtc6: { name: "Sony VTC6", mah: 3000, amp: 15, chargeA: 3, chem: "liion" },
+    g30stock: { name: "G30 Originalzelle", mah: 2550, amp: 10, chargeA: 2, chem: "liion" },
+    lifepo4_32700: { name: "32700 LiFePO4", mah: 6000, amp: 30, chargeA: 6, chem: "lifepo4" }
+  };
+
+  const ESCS = {
+    flipsky420: { name: "Flipsky 4.2 Plus", maxS: 12, contPhase: 50, absMax: 120, tempCutStart: 75, tempCutEnd: 90 },
+    flipsky75100: { name: "Flipsky 75100 Pro V2", maxS: 20, contPhase: 100, absMax: 220, tempCutStart: 75, tempCutEnd: 90 },
+    flipsky75200: { name: "Flipsky 75200 Pro V2", maxS: 20, contPhase: 160, absMax: 320, tempCutStart: 80, tempCutEnd: 95 },
+    ubox85: { name: "Spintend Ubox 85V", maxS: 20, contPhase: 150, absMax: 300, tempCutStart: 80, tempCutEnd: 95 },
+    ubox100: { name: "Spintend Ubox 100V", maxS: 24, contPhase: 150, absMax: 300, tempCutStart: 80, tempCutEnd: 95 },
+    ubox126: { name: "Spintend Ubox 126V", maxS: 30, contPhase: 160, absMax: 320, tempCutStart: 80, tempCutEnd: 95 },
+    makerbase75100: { name: "Makerbase 75100", maxS: 20, contPhase: 85, absMax: 180, tempCutStart: 70, tempCutEnd: 85 },
+    trampa75300: { name: "Trampa 75/300", maxS: 20, contPhase: 250, absMax: 420, tempCutStart: 85, tempCutEnd: 100 },
+    nucular24f: { name: "Nucular P24F", maxS: 24, contPhase: 200, absMax: 360, tempCutStart: 85, tempCutEnd: 100 }
+  };
+
+  const MOTORS = {
+    g30_gen1: { name: "G30 Gen 1 (30mm)", safePhase: 65, sportPhase: 95, kvPerVolt: 0.72 },
+    g30_gen2: { name: "G30 Gen 2 (30mm)", safePhase: 65, sportPhase: 95, kvPerVolt: 0.85 },
+    lonnyo_60h: { name: "Lonnyo 60H (60mm)", safePhase: 110, sportPhase: 160, kvPerVolt: 0.92 },
+    lonnyo_65h: { name: "Lonnyo 65H (65mm)", safePhase: 130, sportPhase: 190, kvPerVolt: 0.92 },
+    hoverboard_std: { name: "Hoverboard 30mm Stern", safePhase: 35, sportPhase: 50, kvPerVolt: 0.45 },
+    hoverboard_delta: { name: "Hoverboard 30mm Delta", safePhase: 45, sportPhase: 65, kvPerVolt: 0.78 },
+    dualtron_60h: { name: "Dualtron 60mm", safePhase: 115, sportPhase: 165, kvPerVolt: 0.90 }
+  };
+
+  let currentMode = "healthy";
+  let lastComputed = {};
+
+  function setMode(mode) {
+    currentMode = mode;
+    document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+    calculate();
+  }
+
+  function toggleCustomCell() {
+    const val = document.getElementById("cellSelect").value;
+    document.getElementById("customCellFields").classList.toggle("hidden", val !== "custom");
+    if (val === "g30stock") {
+      document.getElementById("seriesCount").value = 10;
+      document.getElementById("parallelCount").value = 6;
+      document.getElementById("bmsLimit").value = 30;
+    }
+  }
+
+  function toggleCustomEsc() {
+    const val = document.getElementById("escSelect").value;
+    document.getElementById("customEscFields").classList.toggle("hidden", val !== "custom_esc");
+  }
+
+  function toggleCustomMotor() {
+    const isCustom = document.getElementById("motorSelect").value === "custom_motor";
+    document.getElementById("customMotorFields").classList.toggle("hidden", !isCustom);
+    document.getElementById("presetWindingBox").classList.toggle("hidden", isCustom);
+  }
+
+  function calculate() {
+    const cellKey = document.getElementById("cellSelect").value;
+    let cell = cellKey === "custom" ? {
+      name: "Eigene Zelle",
+      mah: parseFloat(document.getElementById("customMah").value) || 4000,
+      amp: parseFloat(document.getElementById("customAmp").value) || 30,
+      chargeA: 3,
+      chem: document.getElementById("customChem").value
+    } : CELLS[cellKey];
+
+    const health = parseFloat(document.getElementById("batteryHealth").value);
+    const S = parseInt(document.getElementById("seriesCount").value) || 20;
+    const P = parseInt(document.getElementById("parallelCount").value) || 3;
+    const bms = parseFloat(document.getElementById("bmsLimit").value) || 100;
+
+    const escKey = document.getElementById("escSelect").value;
+    let esc = escKey === "custom_esc" ? {
+      name: "Eigener VESC",
+      maxS: parseInt(document.getElementById("customEscS").value) || 20,
+      contPhase: parseFloat(document.getElementById("customEscPhase").value) || 100,
+      absMax: (parseFloat(document.getElementById("customEscPhase").value) || 100) * 2.1,
+      tempCutStart: 75,
+      tempCutEnd: 90
+    } : ESCS[escKey];
+
+    const isDual = document.getElementById("driveType").value === "dual";
+    const escCooling = parseFloat(document.getElementById("escCooling").value);
+    const motorKey = document.getElementById("motorSelect").value;
+    const hasFerro = document.getElementById("ferrofluid").value === "yes";
+    const wheelInch = parseFloat(document.getElementById("wheelInch").value) || 10;
+
+    let motor, isDelta = false;
+    if (motorKey === "custom_motor") {
+      const mm = parseFloat(document.getElementById("customMotorMm").value) || 60;
+      const turns = parseFloat(document.getElementById("customMotorTurns").value) || 18;
+      const term = document.getElementById("customMotorTerm").value;
+      isDelta = term === "delta";
+      // Physik: Phasenstrom skaliert mit Magnetbreite (mm), KV umgekehrt proportional zu Turns
+      const baseSafe = Math.round(mm * 1.85);
+      const baseSport = Math.round(mm * 2.65);
+      const kv = (16.5 / turns) * (isDelta ? 1.65 : 1.0);
+      motor = { name: `Custom ${mm}mm (${turns}T ${isDelta ? "Delta" : "Stern"})`, safePhase: baseSafe, sportPhase: baseSport, kvPerVolt: kv };
+    } else {
+      motor = { ...MOTORS[motorKey] };
+      const winding = document.getElementById("windingSelect").value;
+      if (winding === "17x4") motor.kvPerVolt *= 1.12;
+      if (winding === "22x3") motor.kvPerVolt *= 0.94;
+      if (winding === "28x2") motor.kvPerVolt *= 0.78;
+      if (winding === "delta" || motorKey === "hoverboard_delta") {
+        if (winding === "delta" && motorKey !== "hoverboard_delta") motor.kvPerVolt *= 1.65;
+        isDelta = true;
+      }
+    }
+
+    // Spannungen
+    const vNomCell = cell.chem === "lifepo4" ? 3.2 : 3.6;
+    const vMaxCell = cell.chem === "lifepo4" ? 3.65 : 4.2;
+    const vCutStartCell = cell.chem === "lifepo4" ? 2.95 : 3.35;
+    const vCutEndCell = cell.chem === "lifepo4" ? 2.65 : 3.05;
+
+    const vNom = (S * vNomCell).toFixed(1);
+    const vMax = (S * vMaxCell).toFixed(1);
+    const vCutStart = (S * vCutStartCell).toFixed(1);
+    const vCutEnd = (S * vCutEndCell).toFixed(1);
+    const regenStart = (S * (vMaxCell - 0.08)).toFixed(1);
+    const regenEnd = (S * (vMaxCell - 0.01)).toFixed(1);
+
+    const ah = ((cell.mah / 1000) * P).toFixed(1);
+    const wh = Math.round(vNom * ah);
+
+    const rawPackAmp = cell.amp * P * health;
+    const safePackAmp = Math.min(rawPackAmp, bms * 0.95);
+
+    const modeFactorBat = currentMode === "healthy" ? 0.65 : (currentMode === "eco" ? 0.45 : 0.92);
+    const modeFactorPhase = currentMode === "healthy" ? 0.72 : (currentMode === "eco" ? 0.55 : 1.0);
+
+    let totalBatMax = Math.round(safePackAmp * modeFactorBat);
+    let perEscBatMax = isDual ? Math.round(totalBatMax / 2) : totalBatMax;
+
+    const ferroMult = hasFerro ? 1.18 : 1.0;
+    const motorLimit = (currentMode === "sport" ? motor.sportPhase : motor.safePhase) * ferroMult;
+    const escPhaseLimit = esc.contPhase * escCooling * modeFactorPhase;
+    const ratioCap = perEscBatMax * 2.4;
+    let motorPhaseMax = Math.max(20, Math.round(Math.min(motorLimit, escPhaseLimit, ratioCap)));
+    let absMaxCurrent = Math.min(esc.absMax, Math.round(motorPhaseMax * 1.65));
+
+    const maxSafeChargeTotal = cell.chargeA * P * health;
+    let totalRegenBat = Math.round(Math.min(maxSafeChargeTotal * (currentMode === "sport" ? 1.1 : 0.75), perEscBatMax * (isDual ? 1.0 : 0.5)));
+    let perEscBatRegen = isDual ? Math.round(totalRegenBat / 2) : totalRegenBat;
+    let motorBrakeMax = Math.round(motorPhaseMax * (currentMode === "eco" ? 0.55 : 0.75));
+
+    let fwCurrent = 0;
+    let fwDutyStart = 85;
+    if (currentMode === "sport") {
+      fwCurrent = Math.round(Math.min(motorPhaseMax * 0.25, 35));
+      fwDutyStart = 82;
+    } else if (currentMode === "healthy" && S <= 14) {
+      fwCurrent = 10;
+      fwDutyStart = 88;
+    }
+
+    const fwSpeedBonus = fwCurrent > 0 ? 1 + (fwCurrent / 160) : 1.0;
+    const estSpeed = Math.round(vNom * motor.kvPerVolt * (wheelInch / 10) * fwSpeedBonus * (currentMode === "eco" ? 0.85 : 1.0));
+    const peakWatts = Math.round(vNom * (perEscBatMax * (isDual ? 2 : 1)));
+
+    lastComputed = {
+      motorPhaseMax, motorBrakeMax, absMaxCurrent, perEscBatMax, perEscBatRegen,
+      vCutStart, vCutEnd, regenStart, regenEnd, esc, fwCurrent, fwDutyStart, S, P
+    };
+
+    document.getElementById("statVolt").textContent = `${vNom}V / ${vMax}V`;
+    document.getElementById("statEnergy").textContent = `${S}S${P}P • ${ah} Ah • ${wh} Wh`;
+    document.getElementById("statSpeed").textContent = `~ ${estSpeed} km/h`;
+    document.getElementById("statPower").textContent = `Max. Leistung: ~ ${peakWatts.toLocaleString("de-DE")} W`;
+
+    const warnings = [];
+    if (S > esc.maxS) {
+      warnings.push(`<div class="tip-box danger">⚠️ <b>Überspannung!</b> Dein Akku (${S}S = ${vMax}V) liegt über dem Limit des <b>${esc.name}</b> (max. ${esc.maxS}S)!</div>`);
+    }
+    if (health < 0.8) {
+      warnings.push(`<div class="tip-box">🔋 <b>Alter Akku:</b> Ströme & Rekuperation wurden automatisch reduziert, um Voltage Sag zu vermeiden.</div>`);
+    }
+    if (isDual) {
+      warnings.push(`<div class="tip-box good">🔗 <b>Dual-Setup:</b> Werte gelten <b>pro Controller</b> (Gesamt-Batteriestrom = <b>${perEscBatMax * 2}A</b>).</div>`);
+    }
+    document.getElementById("warningsContainer").innerHTML = warnings.join("");
+
+    const rows = [
+      ["Motor > General > Current", "Motor Current Max", `${motorPhaseMax} A`],
+      ["Motor > General > Current", "Motor Current Max Brake", `-${motorBrakeMax} A`],
+      ["Motor > General > Current", "Absolute Maximum Current", `${absMaxCurrent} A`],
+      ["Motor > General > Current", "Battery Current Max", `${perEscBatMax} A`],
+      ["Motor > General > Current", "Battery Current Max Regen", `-${perEscBatRegen} A`],
+      ["Motor > General > Voltage", "Battery Voltage Cutoff Start", `${vCutStart} V`],
+      ["Motor > General > Voltage", "Battery Voltage Cutoff End", `${vCutEnd} V`],
+      ["Motor > General > Voltage", "Regen Cut-Off Start / End", `${regenStart}V / ${regenEnd}V`],
+      ["Motor > General > Temp", "MOSFET Temp Cutoff", `${esc.tempCutStart}°C / ${esc.tempCutEnd}°C`],
+      ["Motor > FOC > Field Weakening", "Field Weakening Current Max", `${fwCurrent} A`],
+      ["Motor > FOC > Field Weakening", "Field Weakening Duty Start", `${fwDutyStart} %`],
+      ["App Settings > General", "Throttle Exponential", currentMode === "eco" ? "+25% (Sanft)" : (currentMode === "healthy" ? "+10%" : "-10% (Direkt)")]
+    ];
+
+    document.getElementById("vescTableBody" in document ? "vescTableBody" : "vescParamList").innerHTML = rows.map(r => `
+      <div class="param-item">
+        <div class="param-info">
+          <span class="param-path">${r[0]}</span>
+          <span class="param-name">${r[1]}</span>
+        </div>
+        <div class="param-val">${r[2]}</div>
+      </div>
+    `).join("");
+
+    const tips = [];
+    tips.push(`<div class="tip-box good"><b>1. Regen-Überspannungsschutz:</b> Trage unter <i>Voltage</i> bei <b>Regen Cut-Off Start/End</b> exakt <b>${regenStart}V / ${regenEnd}V</b> ein, damit das BMS beim Bremsen mit vollem Akku nicht abschaltet.</div>`);
+    if (motorPhaseMax >= 95) {
+      tips.push(`<div class="tip-box"><b>2. Hoher Phasenstrom (${motorPhaseMax}A):</b> Aktiviere unter <i>FOC > General</i> <b>MTPA</b> und stelle unter <i>Observer</i> <b>Saturation Compensation</b> auf <b>30%</b> gegen Stottern beim Anfahren.</div>`);
+    }
+    if (isDelta) {
+      tips.push(`<div class="tip-box"><b>3. Delta-Schaltung erkannt:</b> Reduziere nach der FOC-Erkennung die gemessene <b>Induktivität (L) um 15–20%</b> und setze den <b>Observer Gain</b> auf das 0.7-fache, damit der Motor bei hohen Drehzahlen sauber synchronisiert bleibt.</div>`);
+    }
+    if (motorKey.includes("lonnyo")) {
+      tips.push(`<div class="tip-box"><b>3. Lonnyo 60H/65H Tipp:</b> Teste <b>Sensorless FOC</b> (ab 1500 ERPM) – läuft bei Lonnyo-Motoren oft ruhiger als deren eingebaute Hall-Sensoren.</div>`);
+    }
+    document.getElementById("specialTipsContainer").innerHTML = tips.join("");
+  }
+
+  function downloadVescXml() {
+    const c = lastComputed;
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<MCConfiguration>
+    <l_current_max>${c.motorPhaseMax}.0</l_current_max>
+    <l_current_min>-${c.motorBrakeMax}.0</l_current_min>
+    <l_in_current_max>${c.perEscBatMax}.0</l_in_current_max>
+    <l_in_current_min>-${c.perEscBatRegen}.0</l_in_current_min>
+    <l_abs_current_max>${c.absMaxCurrent}.0</l_abs_current_max>
+    <l_min_vin>${c.vCutStart}</l_min_vin>
+    <l_max_vin>${(c.S * 4.35).toFixed(1)}</l_max_vin>
+    <l_battery_cut_start>${c.vCutStart}</l_battery_cut_start>
+    <l_battery_cut_end>${c.vCutEnd}</l_battery_cut_end>
+    <l_temp_fet_start>${c.esc.tempCutStart}.0</l_temp_fet_start>
+    <l_temp_fet_end>${c.esc.tempCutEnd}.0</l_temp_fet_end>
+    <foc_fw_current_max>${c.fwCurrent}.0</foc_fw_current_max>
+    <foc_fw_duty_start>${(c.fwDutyStart / 100).toFixed(2)}</foc_fw_duty_start>
+    <si_battery_cells>${c.S}</si_battery_cells>
+</MCConfiguration>`;
+    const blob = new Blob([xml], { type: "application/xml" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `vesc_${currentMode}_${c.S}S${c.P}P.xml`;
+    a.click();
+  }
+
+  function saveCurrentSetup() {
+    const name = prompt("Name für dieses Setup (z. B. 'G30 20S3P Lonnyo'):");
+    if (!name) return;
+    const ids = ["cellSelect","batteryHealth","seriesCount","parallelCount","bmsLimit","escSelect","driveType","escCooling","motorSelect","windingSelect","customMotorMm","customMotorTurns","customMotorTerm","ferrofluid","wheelInch"];
+    const data = {};
+    ids.forEach(id => data[id] = document.getElementById(id).value);
+    const all = JSON.parse(localStorage.getItem("vesc_setups") || "{}");
+    all[name] = data;
+    localStorage.setItem("vesc_setups", JSON.stringify(all));
+    refreshSavedDropdown(name);
+  }
+
+  function refreshSavedDropdown(selectName = "") {
+    const sel = document.getElementById("savedProfiles");
+    const all = JSON.parse(localStorage.getItem("vesc_setups") || "{}");
+    sel.innerHTML = `<option value="">-- Gespeichert (${Object.keys(all).length}) --</option>`;
+    Object.keys(all).forEach(k => {
+      const opt = document.createElement("option");
+      opt.value = k; opt.textContent = k;
+      if (k === selectName) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  document.getElementById("savedProfiles").addEventListener("change", function() {
+    const all = JSON.parse(localStorage.getItem("vesc_setups") || "{}");
+    const data = all[this.value];
+    if (!data) return;
+    Object.keys(data).forEach(id => { const el = document.getElementById(id); if (el) el.value = data[id]; });
+    toggleCustomCell(); toggleCustomEsc(); toggleCustomMotor(); calculate();
+  });
+
+  function deleteCurrentSetup() {
+    const sel = document.getElementById("savedProfiles");
+    if (!sel.value) return;
+    const all = JSON.parse(localStorage.getItem("vesc_setups") || "{}");
+    delete all[sel.value];
+    localStorage.setItem("vesc_setups", JSON.stringify(all));
+    refreshSavedDropdown();
+  }
+
+  refreshSavedDropdown();
+  calculate();
+</script>
+</body>
+</html>
